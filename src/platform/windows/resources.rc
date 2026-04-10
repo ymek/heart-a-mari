@@ -1,0 +1,18 @@
+#include <windows.h>
+#include "resource.h"
+
+IDD_CONFIG DIALOGEX 0, 0, 230, 120
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "heart-a-mari Settings"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT           "Color mode", -1, 10, 14, 60, 12
+    COMBOBOX        IDC_COLOR_MODE, 80, 12, 130, 90, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Direction", -1, 10, 38, 60, 12
+    COMBOBOX        IDC_MOTION_MODE, 80, 36, 130, 90, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Solid color", -1, 10, 63, 60, 12
+    PUSHBUTTON      "Choose...", IDC_SOLID_COLOR_BUTTON, 80, 60, 58, 14
+    LTEXT           "#FF7BAC", IDC_SOLID_COLOR_HEX, 148, 63, 62, 12
+    DEFPUSHBUTTON   "OK", IDOK, 96, 94, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 156, 94, 50, 14
+END

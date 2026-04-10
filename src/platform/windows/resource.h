@@ -1,0 +1,7 @@
+#pragma once
+
+#define IDD_CONFIG 101
+#define IDC_COLOR_MODE 1001
+#define IDC_MOTION_MODE 1002
+#define IDC_SOLID_COLOR_BUTTON 1003
+#define IDC_SOLID_COLOR_HEX 1004

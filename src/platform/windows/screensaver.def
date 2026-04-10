@@ -1,0 +1,5 @@
+LIBRARY "heart-a-mari"
+EXPORTS
+    ScreenSaverProc PRIVATE
+    ScreenSaverConfigureDialog PRIVATE
+    RegisterDialogClasses PRIVATE
