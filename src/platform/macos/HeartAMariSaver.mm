@@ -9,6 +9,7 @@
 
 #include "heart_a_mari/config.hpp"
 #include "heart_a_mari/engine.hpp"
+#include "heart_a_mari/mesh_builder.hpp"
 
 using heart_a_mari::Color;
 using heart_a_mari::ColorMode;
@@ -127,70 +128,28 @@ void SaveConfig(const HeartConfig& config) {
     CGContextSetRGBFillColor(context, config.background_color.r, config.background_color.g, config.background_color.b, config.background_color.a);
     CGContextFillRect(context, CGRectMake(0, 0, bounds.size.width, bounds.size.height));
 
-    CGContextSetLineWidth(context, 1.0);
-    if (config.motion_mode == MotionMode::Rain) {
-        CGContextSetRGBStrokeColor(context, 1.0, 1.0, 1.0, 0.03);
-        for (int x = 0; x < static_cast<int>(bounds.size.width); x += 64) {
-            CGContextMoveToPoint(context, x, bounds.size.height);
-            CGContextAddLineToPoint(context, x + 16, 0);
-        }
-        CGContextStrokePath(context);
-    }
+    const heart_a_mari::FrameMesh mesh =
+        build_frame_mesh(particles, config, static_cast<int>(bounds.size.width), static_cast<int>(bounds.size.height), self.elapsedTime);
 
-    auto heart_x = [](float t) -> float {
-        return 16.0f * std::pow(std::sin(t), 3.0f) / 18.0f;
-    };
-    auto heart_y = [](float t) -> float {
-        return (13.0f * std::cos(t) - 5.0f * std::cos(2.0f * t) - 2.0f * std::cos(3.0f * t) - std::cos(4.0f * t)) / 18.0f;
-    };
-
-    const float pulse_scale = 1.0f + 0.06f * std::sin(self.elapsedTime * 2.0f);
-    for (const auto& particle : particles) {
-        const float local_pulse = pulse_scale + 0.03f * std::sin(self.elapsedTime + particle.pulse);
-        const float scale = particle.size * local_pulse;
-        const float radians = particle.rotation_degrees * 3.14159265359f / 180.0f;
-        const float cos_r = std::cos(radians);
-        const float sin_r = std::sin(radians);
-
-        auto point_for_t = [&](float t, float* out_x, float* out_y) {
-            const float lx = heart_x(t) * scale;
-            const float ly = heart_y(t) * scale;
-            *out_x = particle.position.x + ((lx * cos_r) - (ly * sin_r));
-            *out_y = particle.position.y + ((lx * sin_r) + (ly * cos_r));
-        };
-
-        CGContextSetRGBFillColor(context, particle.color.r, particle.color.g, particle.color.b, particle.color.a);
-        bool is_first = true;
-        for (int step = 0; step <= 96; ++step) {
-            const float t = (static_cast<float>(step) / 96.0f) * 2.0f * 3.14159265359f;
-            float px = 0.0f;
-            float py = 0.0f;
-            point_for_t(t, &px, &py);
-            if (is_first) {
-                CGContextMoveToPoint(context, px, py);
-                is_first = false;
-            } else {
-                CGContextAddLineToPoint(context, px, py);
-            }
-        }
+    for (std::size_t index = 0; index + 2 < mesh.triangle_vertices.size(); index += 3) {
+        const auto& v0 = mesh.triangle_vertices[index];
+        const auto& v1 = mesh.triangle_vertices[index + 1];
+        const auto& v2 = mesh.triangle_vertices[index + 2];
+        CGContextSetRGBFillColor(context, v0.r, v0.g, v0.b, v0.a);
+        CGContextMoveToPoint(context, v0.x, v0.y);
+        CGContextAddLineToPoint(context, v1.x, v1.y);
+        CGContextAddLineToPoint(context, v2.x, v2.y);
         CGContextClosePath(context);
         CGContextFillPath(context);
+    }
 
-        CGContextSetRGBStrokeColor(context, 1.0, 1.0, 1.0, particle.color.a * 0.14f);
-        is_first = true;
-        for (int step = 0; step <= 96; ++step) {
-            const float t = (static_cast<float>(step) / 96.0f) * 2.0f * 3.14159265359f;
-            float px = 0.0f;
-            float py = 0.0f;
-            point_for_t(t, &px, &py);
-            if (is_first) {
-                CGContextMoveToPoint(context, px, py);
-                is_first = false;
-            } else {
-                CGContextAddLineToPoint(context, px, py);
-            }
-        }
-        CGContextClosePath(context);
+    CGContextSetLineWidth(context, 1.0f);
+    for (std::size_t index = 0; index + 1 < mesh.line_vertices.size(); index += 2) {
+        const auto& v0 = mesh.line_vertices[index];
+        const auto& v1 = mesh.line_vertices[index + 1];
+        CGContextSetRGBStrokeColor(context, v0.r, v0.g, v0.b, v0.a);
+        CGContextMoveToPoint(context, v0.x, v0.y);
+        CGContextAddLineToPoint(context, v1.x, v1.y);
         CGContextStrokePath(context);
     }
 }
