@@ -23,10 +23,6 @@ constexpr float kGlobalPulseFrequency = 2.0f;
 constexpr float kParticlePulseAmplitude = 0.03f;
 constexpr float kHeartOutlineAlphaScale = 0.14f;
 
-constexpr float kRainLineAlpha = 0.03f;
-constexpr int kRainLineSpacingPixels = 64;
-constexpr int kRainLineDriftPixels = 16;
-
 void to_heart_local(float angle_radians, float* x, float* y) {
     *x = kHeartXNumerator * std::pow(std::sin(angle_radians), kHeartXExponent) / kHeartShapeDenominator;
     *y = (kHeartYCos1Coeff * std::cos(angle_radians) - kHeartYCos2Coeff * std::cos(2.0f * angle_radians) -
@@ -109,14 +105,6 @@ void append_heart_outline_segments(const HeartParticle& particle, float pulse_sc
     }
 }
 
-void append_rain_overlay(int viewport_width, int viewport_height, std::vector<MeshVertex>& out_vertices) {
-    out_vertices.reserve(out_vertices.size() + static_cast<std::size_t>(viewport_width / kRainLineSpacingPixels + 2) * 2U);
-    for (int x = 0; x < viewport_width; x += kRainLineSpacingPixels) {
-        out_vertices.push_back(MeshVertex{static_cast<float>(x), static_cast<float>(viewport_height), 1.0f, 1.0f, 1.0f, kRainLineAlpha});
-        out_vertices.push_back(MeshVertex{static_cast<float>(x + kRainLineDriftPixels), 0.0f, 1.0f, 1.0f, 1.0f, kRainLineAlpha});
-    }
-}
-
 }  // namespace
 
 FrameMesh build_frame_mesh(const std::vector<HeartParticle>& particles,
@@ -124,6 +112,9 @@ FrameMesh build_frame_mesh(const std::vector<HeartParticle>& particles,
                            int viewport_width,
                            int viewport_height,
                            float elapsed_seconds) {
+    (void)config;
+    (void)viewport_width;
+    (void)viewport_height;
     FrameMesh mesh;
     mesh.triangle_vertices.reserve(particles.size() * static_cast<std::size_t>(kHeartCurveSteps) * 3U);
     mesh.line_vertices.reserve(particles.size() * static_cast<std::size_t>(kHeartCurveSteps) * 2U);
@@ -132,10 +123,6 @@ FrameMesh build_frame_mesh(const std::vector<HeartParticle>& particles,
         const float pulse = pulse_scale_for_time(elapsed_seconds, particle.pulse);
         append_heart_fill_triangles(particle, pulse, mesh.triangle_vertices);
         append_heart_outline_segments(particle, pulse, mesh.line_vertices);
-    }
-
-    if (config.motion_mode == MotionMode::Rain) {
-        append_rain_overlay(viewport_width, viewport_height, mesh.line_vertices);
     }
 
     return mesh;
