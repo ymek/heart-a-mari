@@ -29,6 +29,21 @@ float clamp_channel(float value) {
     return clamp(value, 0.0f, 1.0f);
 }
 
+std::string bool_to_string(bool value) {
+    return value ? "true" : "false";
+}
+
+std::optional<bool> parse_bool(const std::string& value) {
+    const auto lowered = lower_copy(trim_copy(value));
+    if (lowered == "true" || lowered == "1" || lowered == "yes" || lowered == "on") {
+        return true;
+    }
+    if (lowered == "false" || lowered == "0" || lowered == "no" || lowered == "off") {
+        return false;
+    }
+    return std::nullopt;
+}
+
 }  // namespace
 
 std::string to_string(ColorMode mode) {
@@ -132,6 +147,8 @@ std::vector<std::pair<std::string, std::string>> config_entries(const HeartConfi
         {"color_mode", to_string(config.color_mode)},
         {"motion_mode", to_string(config.motion_mode)},
         {"solid_color", color_to_hex(config.solid_color)},
+        {"background_color", color_to_hex(config.background_color)},
+        {"rotate_hearts", bool_to_string(config.rotate_hearts)},
         {"max_hearts", std::to_string(config.max_hearts)},
         {"spawn_rate", std::to_string(config.spawn_rate)},
         {"min_size", std::to_string(config.min_size)},
@@ -175,6 +192,14 @@ HeartConfig merge_config_text(const HeartConfig& defaults, const std::string& te
         } else if (key == "solid_color") {
             if (const auto parsed = parse_hex_color(value)) {
                 config.solid_color = *parsed;
+            }
+        } else if (key == "background_color") {
+            if (const auto parsed = parse_hex_color(value)) {
+                config.background_color = *parsed;
+            }
+        } else if (key == "rotate_hearts") {
+            if (const auto parsed = parse_bool(value)) {
+                config.rotate_hearts = *parsed;
             }
         } else if (key == "max_hearts") {
             config.max_hearts = std::max(1, std::stoi(value));

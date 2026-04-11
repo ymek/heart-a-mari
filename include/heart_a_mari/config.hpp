@@ -22,8 +22,10 @@ enum class MotionMode {
 
 struct HeartConfig {
     ColorMode color_mode = ColorMode::Rainbow;
-    MotionMode motion_mode = MotionMode::Rain;
+    MotionMode motion_mode = MotionMode::Fade;
     Color solid_color {1.0f, 0.482f, 0.675f, 1.0f};
+    Color background_color {0.04f, 0.02f, 0.05f, 1.0f};
+    bool rotate_hearts = true;
     int max_hearts = 180;
     float spawn_rate = 18.0f;
     float min_size = 22.0f;

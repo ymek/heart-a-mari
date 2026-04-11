@@ -45,8 +45,13 @@ HeartParticle HeartSimulator::make_particle() {
     HeartParticle particle;
     particle.color = pick_color();
     particle.size = random_between(config_.min_size, config_.max_size);
-    particle.rotation_degrees = random_between(0.0f, 360.0f);
-    particle.angular_velocity = random_between(-28.0f, 28.0f);
+    if (config_.rotate_hearts) {
+        particle.rotation_degrees = random_between(0.0f, 360.0f);
+        particle.angular_velocity = random_between(-28.0f, 28.0f);
+    } else {
+        particle.rotation_degrees = 0.0f;
+        particle.angular_velocity = 0.0f;
+    }
     particle.pulse = random_between(0.0f, 6.28318f);
 
     if (config_.motion_mode == MotionMode::Rain) {

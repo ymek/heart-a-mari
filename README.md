@@ -65,8 +65,11 @@ Supported values:
 
 ```ini
 color_mode=rainbow   # rainbow | black_white | solid
-motion_mode=rain     # rain | fade
+motion_mode=fade     # rain | fade
 solid_color=#FF7BAC
+background_color=#0A050D
+rotate_hearts=true
+max_hearts=180
 ```
 
 ### macOS
@@ -76,6 +79,9 @@ The macOS saver exposes a native configure sheet with:
 - color mode popup
 - direction popup
 - `NSColorWell` solid-color picker
+- `Rotate hearts` checkbox
+- `NSColorWell` background-color picker
+- `Max hearts` numeric field (placeholder is the default value)
 
 Install `build/dist/heart-a-mari.saver` into `~/Library/Screen Savers/` or `/Library/Screen Savers/`.
 
@@ -86,6 +92,9 @@ The Windows saver exposes a configure dialog with:
 - color mode popup
 - direction popup
 - Win32 color chooser
+- `Rotate hearts` checkbox
+- background color chooser
+- `Max hearts` numeric field (placeholder is the default value)
 
 Install the built `.scr` into `%WINDIR%\System32` (or `%WINDIR%\SysWOW64` for 32-bit compatibility).
 Or run `scripts/package-windows.ps1` on Windows to create a distributable zip in `dist/`.

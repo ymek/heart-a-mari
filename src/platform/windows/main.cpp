@@ -5,6 +5,7 @@
 
 #include <windows.h>
 #include <commdlg.h>
+#include <commctrl.h>
 #include <scrnsave.h>
 #include <GL/gl.h>
 
@@ -37,6 +38,7 @@ struct SaverState {
 };
 
 COLORREF gSolidColor = RGB(255, 123, 172);
+COLORREF gBackgroundColor = RGB(10, 5, 13);
 
 std::wstring Utf8ToWide(const std::string& text) {
     if (text.empty()) {
@@ -83,6 +85,7 @@ HeartConfig LoadConfig() {
         }
     }
     gSolidColor = ToColorRef(config.solid_color);
+    gBackgroundColor = ToColorRef(config.background_color);
     return config;
 }
 
@@ -104,10 +107,23 @@ void PopulateCombo(HWND dialog, int control_id, const std::vector<const wchar_t*
     SendMessageW(combo, CB_SETCURSEL, selected_index, 0);
 }
 
-void UpdateColorLabel(HWND dialog) {
+void UpdateColorLabel(HWND dialog, int control_id, COLORREF color) {
     wchar_t buffer[16] {};
-    wsprintfW(buffer, L"#%02X%02X%02X", GetRValue(gSolidColor), GetGValue(gSolidColor), GetBValue(gSolidColor));
-    SetDlgItemTextW(dialog, IDC_SOLID_COLOR_HEX, buffer);
+    wsprintfW(buffer, L"#%02X%02X%02X", GetRValue(color), GetGValue(color), GetBValue(color));
+    SetDlgItemTextW(dialog, control_id, buffer);
+}
+
+void ChooseColorFor(HWND dialog, COLORREF* target_color) {
+    CHOOSECOLORW chooser {};
+    COLORREF custom_colors[16] {};
+    chooser.lStructSize = sizeof(chooser);
+    chooser.hwndOwner = dialog;
+    chooser.Flags = CC_FULLOPEN | CC_RGBINIT;
+    chooser.lpCustColors = custom_colors;
+    chooser.rgbResult = *target_color;
+    if (ChooseColorW(&chooser)) {
+        *target_color = chooser.rgbResult;
+    }
 }
 
 void SetupPixelFormat(HDC dc) {
@@ -233,23 +249,26 @@ BOOL WINAPI ScreenSaverConfigureDialog(HWND dialog, UINT message, WPARAM w_param
             const HeartConfig config = LoadConfig();
             PopulateCombo(dialog, IDC_COLOR_MODE, {L"Rainbow", L"Black & White", L"Solid Color"}, ColorModeIndex(config.color_mode));
             PopulateCombo(dialog, IDC_MOTION_MODE, {L"Rain", L"Fade"}, MotionModeIndex(config.motion_mode));
-            UpdateColorLabel(dialog);
+            UpdateColorLabel(dialog, IDC_SOLID_COLOR_HEX, gSolidColor);
+            UpdateColorLabel(dialog, IDC_BACKGROUND_COLOR_HEX, gBackgroundColor);
+            SendDlgItemMessageW(dialog, IDC_ROTATE_HEARTS, BM_SETCHECK, config.rotate_hearts ? BST_CHECKED : BST_UNCHECKED, 0);
+            SetDlgItemInt(dialog, IDC_MAX_HEARTS_EDIT, static_cast<UINT>(config.max_hearts), FALSE);
+            const HeartConfig defaults {};
+            wchar_t placeholder[16] {};
+            wsprintfW(placeholder, L"%d", defaults.max_hearts);
+            SendDlgItemMessageW(dialog, IDC_MAX_HEARTS_EDIT, EM_SETCUEBANNER, static_cast<WPARAM>(TRUE), reinterpret_cast<LPARAM>(placeholder));
             return TRUE;
         }
         case WM_COMMAND: {
             switch (LOWORD(w_param)) {
                 case IDC_SOLID_COLOR_BUTTON: {
-                    CHOOSECOLORW chooser {};
-                    COLORREF custom_colors[16] {};
-                    chooser.lStructSize = sizeof(chooser);
-                    chooser.hwndOwner = dialog;
-                    chooser.Flags = CC_FULLOPEN | CC_RGBINIT;
-                    chooser.lpCustColors = custom_colors;
-                    chooser.rgbResult = gSolidColor;
-                    if (ChooseColorW(&chooser)) {
-                        gSolidColor = chooser.rgbResult;
-                        UpdateColorLabel(dialog);
-                    }
+                    ChooseColorFor(dialog, &gSolidColor);
+                    UpdateColorLabel(dialog, IDC_SOLID_COLOR_HEX, gSolidColor);
+                    return TRUE;
+                }
+                case IDC_BACKGROUND_COLOR_BUTTON: {
+                    ChooseColorFor(dialog, &gBackgroundColor);
+                    UpdateColorLabel(dialog, IDC_BACKGROUND_COLOR_HEX, gBackgroundColor);
                     return TRUE;
                 }
                 case IDOK: {
@@ -257,6 +276,11 @@ BOOL WINAPI ScreenSaverConfigureDialog(HWND dialog, UINT message, WPARAM w_param
                     config.color_mode = ColorModeFromIndex(static_cast<int>(SendDlgItemMessageW(dialog, IDC_COLOR_MODE, CB_GETCURSEL, 0, 0)));
                     config.motion_mode = MotionModeFromIndex(static_cast<int>(SendDlgItemMessageW(dialog, IDC_MOTION_MODE, CB_GETCURSEL, 0, 0)));
                     config.solid_color = FromColorRef(gSolidColor);
+                    config.background_color = FromColorRef(gBackgroundColor);
+                    config.rotate_hearts = SendDlgItemMessageW(dialog, IDC_ROTATE_HEARTS, BM_GETCHECK, 0, 0) == BST_CHECKED;
+                    BOOL translated = FALSE;
+                    const UINT maxHearts = GetDlgItemInt(dialog, IDC_MAX_HEARTS_EDIT, &translated, FALSE);
+                    config.max_hearts = (translated != FALSE && maxHearts > 0) ? static_cast<int>(maxHearts) : HeartConfig {}.max_hearts;
                     SaveConfig(config);
                     EndDialog(dialog, IDOK);
                     return TRUE;

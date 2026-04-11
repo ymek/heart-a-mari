@@ -138,6 +138,9 @@ void SaveConfig(const HeartConfig& config) {
 @property(nonatomic, strong) NSPopUpButton* colorModePopup;
 @property(nonatomic, strong) NSPopUpButton* motionModePopup;
 @property(nonatomic, strong) NSColorWell* solidColorWell;
+@property(nonatomic, strong) NSButton* rotateHeartsCheckbox;
+@property(nonatomic, strong) NSColorWell* backgroundColorWell;
+@property(nonatomic, strong) NSTextField* maxHeartsField;
 @end
 
 @implementation HeartAMariSaver {
@@ -194,10 +197,14 @@ void SaveConfig(const HeartConfig& config) {
     [self.colorModePopup selectItemAtIndex:IndexForColorMode(config.color_mode)];
     [self.motionModePopup selectItemAtIndex:IndexForMotionMode(config.motion_mode)];
     [self.solidColorWell setColor:ToNSColor(config.solid_color)];
+    [self.rotateHeartsCheckbox setState:config.rotate_hearts ? NSControlStateValueOn : NSControlStateValueOff];
+    [self.backgroundColorWell setColor:ToNSColor(config.background_color)];
+    self.maxHeartsField.stringValue = [NSString stringWithFormat:@"%d", config.max_hearts];
+    self.maxHeartsField.placeholderString = [NSString stringWithFormat:@"%d", HeartConfig {}.max_hearts];
 }
 
 - (NSWindow*)buildConfigurationSheet {
-    NSWindow* sheet = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 320, 180)
+    NSWindow* sheet = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 360, 280)
                                                   styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable)
                                                     backing:NSBackingStoreBuffered
                                                       defer:NO];
@@ -215,27 +222,40 @@ void SaveConfig(const HeartConfig& config) {
         return label;
     };
 
-    addLabel(@"Color mode", NSMakeRect(20, 130, 100, 20));
-    self.colorModePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(130, 126, 160, 26) pullsDown:NO];
+    addLabel(@"Color mode", NSMakeRect(20, 226, 100, 20));
+    self.colorModePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(150, 222, 180, 26) pullsDown:NO];
     [self.colorModePopup addItemsWithTitles:@[@"Rainbow", @"Black & White", @"Solid Color"]];
     [content addSubview:self.colorModePopup];
 
-    addLabel(@"Direction", NSMakeRect(20, 92, 100, 20));
-    self.motionModePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(130, 88, 160, 26) pullsDown:NO];
+    addLabel(@"Direction", NSMakeRect(20, 188, 100, 20));
+    self.motionModePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(150, 184, 180, 26) pullsDown:NO];
     [self.motionModePopup addItemsWithTitles:@[@"Rain", @"Fade"]];
     [content addSubview:self.motionModePopup];
 
-    addLabel(@"Solid color", NSMakeRect(20, 54, 100, 20));
-    self.solidColorWell = [[NSColorWell alloc] initWithFrame:NSMakeRect(130, 50, 60, 28)];
+    addLabel(@"Solid color", NSMakeRect(20, 150, 100, 20));
+    self.solidColorWell = [[NSColorWell alloc] initWithFrame:NSMakeRect(150, 146, 60, 28)];
     [content addSubview:self.solidColorWell];
 
-    NSButton* cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(150, 12, 70, 28)];
+    self.rotateHeartsCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(20, 112, 220, 22)];
+    [self.rotateHeartsCheckbox setButtonType:NSButtonTypeSwitch];
+    self.rotateHeartsCheckbox.title = @"Rotate hearts";
+    [content addSubview:self.rotateHeartsCheckbox];
+
+    addLabel(@"Background", NSMakeRect(20, 76, 100, 20));
+    self.backgroundColorWell = [[NSColorWell alloc] initWithFrame:NSMakeRect(150, 72, 60, 28)];
+    [content addSubview:self.backgroundColorWell];
+
+    addLabel(@"Max hearts", NSMakeRect(20, 40, 100, 20));
+    self.maxHeartsField = [[NSTextField alloc] initWithFrame:NSMakeRect(150, 36, 80, 24)];
+    [content addSubview:self.maxHeartsField];
+
+    NSButton* cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(188, 8, 70, 28)];
     cancelButton.title = @"Cancel";
     cancelButton.target = self;
     cancelButton.action = @selector(cancelConfiguration:);
     [content addSubview:cancelButton];
 
-    NSButton* saveButton = [[NSButton alloc] initWithFrame:NSMakeRect(228, 12, 70, 28)];
+    NSButton* saveButton = [[NSButton alloc] initWithFrame:NSMakeRect(270, 8, 70, 28)];
     saveButton.title = @"Save";
     saveButton.keyEquivalent = @"\r";
     saveButton.bezelStyle = NSBezelStyleRounded;
@@ -266,6 +286,10 @@ void SaveConfig(const HeartConfig& config) {
     config.color_mode = ColorModeForIndex(self.colorModePopup.indexOfSelectedItem);
     config.motion_mode = MotionModeForIndex(self.motionModePopup.indexOfSelectedItem);
     config.solid_color = FromNSColor(self.solidColorWell.color);
+    config.rotate_hearts = self.rotateHeartsCheckbox.state == NSControlStateValueOn;
+    config.background_color = FromNSColor(self.backgroundColorWell.color);
+    const NSInteger maxHeartsValue = self.maxHeartsField.integerValue;
+    config.max_hearts = maxHeartsValue > 0 ? static_cast<int>(maxHeartsValue) : HeartConfig {}.max_hearts;
     _engine->set_config(config);
     SaveConfig(config);
     [[NSApplication sharedApplication] endSheet:self.configurationSheet];

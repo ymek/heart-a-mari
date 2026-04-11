@@ -29,6 +29,8 @@ int main() {
     config.color_mode = ColorMode::Solid;
     config.motion_mode = MotionMode::Fade;
     config.solid_color = {0.1f, 0.2f, 0.3f, 1.0f};
+    config.background_color = {0.05f, 0.06f, 0.07f, 1.0f};
+    config.rotate_hearts = false;
     config.max_hearts = 99;
     config.speed_scale = 1.75f;
 
@@ -37,6 +39,8 @@ int main() {
     expect(restored.color_mode == config.color_mode, "restore color mode");
     expect(restored.motion_mode == config.motion_mode, "restore motion mode");
     expect(color_to_hex(restored.solid_color) == color_to_hex(config.solid_color), "restore solid color");
+    expect(color_to_hex(restored.background_color) == color_to_hex(config.background_color), "restore background color");
+    expect(restored.rotate_hearts == config.rotate_hearts, "restore rotate hearts");
     expect(restored.max_hearts == config.max_hearts, "restore heart count");
     expect(std::fabs(restored.speed_scale - config.speed_scale) < 0.001f, "restore speed scale");
 

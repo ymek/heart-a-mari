@@ -16,11 +16,6 @@ constexpr float kTwoPi = 2.0f * kPi;
 constexpr float kNormalizedDepthNear = -1.0f;
 constexpr float kNormalizedDepthFar = 1.0f;
 
-constexpr float kBackgroundRed = 0.04f;
-constexpr float kBackgroundGreen = 0.02f;
-constexpr float kBackgroundBlue = 0.05f;
-constexpr float kBackgroundAlpha = 1.0f;
-
 constexpr float kBasePulseScale = 1.0f;
 constexpr float kGlobalPulseAmplitude = 0.06f;
 constexpr float kGlobalPulseFrequency = 2.0f;
@@ -73,7 +68,7 @@ void HeartRendererGL::render(const std::vector<HeartParticle>& particles, const 
 
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
-    glClearColor(kBackgroundRed, kBackgroundGreen, kBackgroundBlue, kBackgroundAlpha);
+    glClearColor(config.background_color.r, config.background_color.g, config.background_color.b, config.background_color.a);
     glClear(GL_COLOR_BUFFER_BIT);
 
     glEnable(GL_BLEND);
