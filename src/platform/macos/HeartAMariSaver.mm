@@ -9,7 +9,6 @@
 
 #include "heart_a_mari/config.hpp"
 #include "heart_a_mari/engine.hpp"
-#include "heart_a_mari/mesh_builder.hpp"
 
 using heart_a_mari::Color;
 using heart_a_mari::ColorMode;
@@ -128,29 +127,46 @@ void SaveConfig(const HeartConfig& config) {
     CGContextSetRGBFillColor(context, config.background_color.r, config.background_color.g, config.background_color.b, config.background_color.a);
     CGContextFillRect(context, CGRectMake(0, 0, bounds.size.width, bounds.size.height));
 
-    const heart_a_mari::FrameMesh mesh =
-        build_frame_mesh(particles, config, static_cast<int>(bounds.size.width), static_cast<int>(bounds.size.height), self.elapsedTime);
-
-    for (std::size_t index = 0; index + 2 < mesh.triangle_vertices.size(); index += 3) {
-        const auto& v0 = mesh.triangle_vertices[index];
-        const auto& v1 = mesh.triangle_vertices[index + 1];
-        const auto& v2 = mesh.triangle_vertices[index + 2];
-        CGContextSetRGBFillColor(context, v0.r, v0.g, v0.b, v0.a);
-        CGContextMoveToPoint(context, v0.x, v0.y);
-        CGContextAddLineToPoint(context, v1.x, v1.y);
-        CGContextAddLineToPoint(context, v2.x, v2.y);
-        CGContextClosePath(context);
-        CGContextFillPath(context);
+    static CGPathRef unitHeartPath = nullptr;
+    if (unitHeartPath == nullptr) {
+        CGMutablePathRef mutablePath = CGPathCreateMutable();
+        const int steps = 64;
+        const float twoPi = 2.0f * 3.14159265359f;
+        for (int step = 0; step <= steps; ++step) {
+            const float t = (static_cast<float>(step) / static_cast<float>(steps)) * twoPi;
+            const float x = 16.0f * std::pow(std::sin(t), 3.0f) / 18.0f;
+            const float y = ((13.0f * std::cos(t)) - (5.0f * std::cos(2.0f * t)) - (2.0f * std::cos(3.0f * t)) - std::cos(4.0f * t)) / 18.0f;
+            if (step == 0) {
+                CGPathMoveToPoint(mutablePath, nullptr, x, y);
+            } else {
+                CGPathAddLineToPoint(mutablePath, nullptr, x, y);
+            }
+        }
+        CGPathCloseSubpath(mutablePath);
+        unitHeartPath = CGPathCreateCopy(mutablePath);
+        CGPathRelease(mutablePath);
     }
 
+    const float pulseScale = 1.0f + 0.06f * std::sin(self.elapsedTime * 2.0f);
     CGContextSetLineWidth(context, 1.0f);
-    for (std::size_t index = 0; index + 1 < mesh.line_vertices.size(); index += 2) {
-        const auto& v0 = mesh.line_vertices[index];
-        const auto& v1 = mesh.line_vertices[index + 1];
-        CGContextSetRGBStrokeColor(context, v0.r, v0.g, v0.b, v0.a);
-        CGContextMoveToPoint(context, v0.x, v0.y);
-        CGContextAddLineToPoint(context, v1.x, v1.y);
+    for (const auto& particle : particles) {
+        const float localPulse = pulseScale + 0.03f * std::sin(self.elapsedTime + particle.pulse);
+        const float scale = particle.size * localPulse;
+        const float radians = particle.rotation_degrees * 3.14159265359f / 180.0f;
+
+        CGContextSaveGState(context);
+        CGContextTranslateCTM(context, particle.position.x, particle.position.y);
+        CGContextRotateCTM(context, radians);
+        CGContextScaleCTM(context, scale, scale);
+
+        CGContextAddPath(context, unitHeartPath);
+        CGContextSetRGBFillColor(context, particle.color.r, particle.color.g, particle.color.b, particle.color.a);
+        CGContextFillPath(context);
+
+        CGContextAddPath(context, unitHeartPath);
+        CGContextSetRGBStrokeColor(context, 1.0f, 1.0f, 1.0f, particle.color.a * 0.14f);
         CGContextStrokePath(context);
+        CGContextRestoreGState(context);
     }
 }
 
@@ -176,7 +192,7 @@ void SaveConfig(const HeartConfig& config) {
 - (instancetype)initWithFrame:(NSRect)frame isPreview:(BOOL)isPreview {
     self = [super initWithFrame:frame isPreview:isPreview];
     if (self != nil) {
-        [self setAnimationTimeInterval:1.0 / 30.0];
+        [self setAnimationTimeInterval:1.0 / 60.0];
         _engine = std::make_unique<HeartAMariEngine>();
         _engine->set_config(LoadConfig());
 
