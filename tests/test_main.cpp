@@ -1,4 +1,5 @@
 #include "heart_a_mari/config.hpp"
+#include "heart_a_mari/mesh_builder.hpp"
 #include "heart_a_mari/palette.hpp"
 #include "heart_a_mari/simulator.hpp"
 
@@ -43,6 +44,7 @@ int main() {
     expect(restored.rotate_hearts == config.rotate_hearts, "restore rotate hearts");
     expect(restored.max_hearts == config.max_hearts, "restore heart count");
     expect(std::fabs(restored.speed_scale - config.speed_scale) < 0.001f, "restore speed scale");
+    expect(HeartConfig {}.motion_mode == MotionMode::Fade, "default motion mode should be fade");
 
     HeartSimulator simulator(1234u);
     HeartConfig rain_config;
@@ -73,6 +75,10 @@ int main() {
     }
     expect(found_partial_alpha, "fade mode should preserve alpha fading");
     expect(default_palette().size() == 12u, "default palette has 12 colors");
+
+    const FrameMesh mesh = build_frame_mesh(simulator.particles(), fade_config, 640, 480, 0.1f);
+    expect(!mesh.triangle_vertices.empty(), "mesh builder should generate triangles");
+    expect(!mesh.line_vertices.empty(), "mesh builder should generate line geometry");
 
     std::cout << "heart-a-mari tests passed\n";
     return 0;

@@ -14,6 +14,7 @@ set(HEART_A_MARI_PUBLIC_HEADERS
     include/heart_a_mari/types.hpp
     include/heart_a_mari/config.hpp
     include/heart_a_mari/palette.hpp
+    include/heart_a_mari/mesh_builder.hpp
     include/heart_a_mari/simulator.hpp
     include/heart_a_mari/renderer_gl.hpp
     include/heart_a_mari/engine.hpp)
@@ -21,6 +22,7 @@ set(HEART_A_MARI_PUBLIC_HEADERS
 set(HEART_A_MARI_SOURCES
     src/core/config.cpp
     src/core/palette.cpp
+    src/core/mesh_builder.cpp
     src/core/simulator.cpp
     src/core/renderer_gl.cpp
     src/core/engine.cpp)
