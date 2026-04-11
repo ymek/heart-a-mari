@@ -1,9 +1,9 @@
 #import "HeartAMariSaver.h"
 
 #import <AppKit/AppKit.h>
-#import <OpenGL/gl.h>
 
 #include <chrono>
+#include <cmath>
 #include <memory>
 #include <string>
 
@@ -96,44 +96,109 @@ void SaveConfig(const HeartConfig& config) {
 
 }  // namespace
 
-@interface HeartAMariOpenGLView : NSOpenGLView
+@interface HeartAMariCanvasView : NSView
 @property(nonatomic, assign) HeartAMariEngine* engine;
 @property(nonatomic, assign) NSTimeInterval elapsedTime;
 @end
 
-@implementation HeartAMariOpenGLView
+@implementation HeartAMariCanvasView
 
-- (void)prepareOpenGL {
-    [super prepareOpenGL];
-    GLint swapInterval = 1;
-    [[self openGLContext] setValues:&swapInterval forParameter:NSOpenGLContextParameterSwapInterval];
+- (void)setFrameSize:(NSSize)newSize {
+    [super setFrameSize:newSize];
     if (self.engine != nullptr) {
-        NSRect bounds = self.bounds;
-        self.engine->resize(static_cast<int>(bounds.size.width), static_cast<int>(bounds.size.height));
-    }
-}
-
-- (void)reshape {
-    [super reshape];
-    if (self.engine != nullptr) {
-        NSRect bounds = self.bounds;
-        self.engine->resize(static_cast<int>(bounds.size.width), static_cast<int>(bounds.size.height));
+        self.engine->resize(static_cast<int>(newSize.width), static_cast<int>(newSize.height));
     }
 }
 
 - (void)drawRect:(NSRect)dirtyRect {
     (void)dirtyRect;
-    [[self openGLContext] makeCurrentContext];
-    if (self.engine != nullptr) {
-        self.engine->render(static_cast<float>(self.elapsedTime));
+    if (self.engine == nullptr) {
+        return;
     }
-    [[self openGLContext] flushBuffer];
+
+    const auto& config = self.engine->config();
+    const auto& particles = self.engine->particles();
+    CGContextRef context = [[NSGraphicsContext currentContext] CGContext];
+    if (context == nullptr) {
+        return;
+    }
+
+    const NSRect bounds = self.bounds;
+    CGContextSetRGBFillColor(context, config.background_color.r, config.background_color.g, config.background_color.b, config.background_color.a);
+    CGContextFillRect(context, CGRectMake(0, 0, bounds.size.width, bounds.size.height));
+
+    CGContextSetLineWidth(context, 1.0);
+    if (config.motion_mode == MotionMode::Rain) {
+        CGContextSetRGBStrokeColor(context, 1.0, 1.0, 1.0, 0.03);
+        for (int x = 0; x < static_cast<int>(bounds.size.width); x += 64) {
+            CGContextMoveToPoint(context, x, bounds.size.height);
+            CGContextAddLineToPoint(context, x + 16, 0);
+        }
+        CGContextStrokePath(context);
+    }
+
+    auto heart_x = [](float t) -> float {
+        return 16.0f * std::pow(std::sin(t), 3.0f) / 18.0f;
+    };
+    auto heart_y = [](float t) -> float {
+        return (13.0f * std::cos(t) - 5.0f * std::cos(2.0f * t) - 2.0f * std::cos(3.0f * t) - std::cos(4.0f * t)) / 18.0f;
+    };
+
+    const float pulse_scale = 1.0f + 0.06f * std::sin(self.elapsedTime * 2.0f);
+    for (const auto& particle : particles) {
+        const float local_pulse = pulse_scale + 0.03f * std::sin(self.elapsedTime + particle.pulse);
+        const float scale = particle.size * local_pulse;
+        const float radians = particle.rotation_degrees * 3.14159265359f / 180.0f;
+        const float cos_r = std::cos(radians);
+        const float sin_r = std::sin(radians);
+
+        auto point_for_t = [&](float t, float* out_x, float* out_y) {
+            const float lx = heart_x(t) * scale;
+            const float ly = heart_y(t) * scale;
+            *out_x = particle.position.x + ((lx * cos_r) - (ly * sin_r));
+            *out_y = particle.position.y + ((lx * sin_r) + (ly * cos_r));
+        };
+
+        CGContextSetRGBFillColor(context, particle.color.r, particle.color.g, particle.color.b, particle.color.a);
+        bool is_first = true;
+        for (int step = 0; step <= 96; ++step) {
+            const float t = (static_cast<float>(step) / 96.0f) * 2.0f * 3.14159265359f;
+            float px = 0.0f;
+            float py = 0.0f;
+            point_for_t(t, &px, &py);
+            if (is_first) {
+                CGContextMoveToPoint(context, px, py);
+                is_first = false;
+            } else {
+                CGContextAddLineToPoint(context, px, py);
+            }
+        }
+        CGContextClosePath(context);
+        CGContextFillPath(context);
+
+        CGContextSetRGBStrokeColor(context, 1.0, 1.0, 1.0, particle.color.a * 0.14f);
+        is_first = true;
+        for (int step = 0; step <= 96; ++step) {
+            const float t = (static_cast<float>(step) / 96.0f) * 2.0f * 3.14159265359f;
+            float px = 0.0f;
+            float py = 0.0f;
+            point_for_t(t, &px, &py);
+            if (is_first) {
+                CGContextMoveToPoint(context, px, py);
+                is_first = false;
+            } else {
+                CGContextAddLineToPoint(context, px, py);
+            }
+        }
+        CGContextClosePath(context);
+        CGContextStrokePath(context);
+    }
 }
 
 @end
 
 @interface HeartAMariSaver ()
-@property(nonatomic, strong) HeartAMariOpenGLView* glView;
+@property(nonatomic, strong) HeartAMariCanvasView* glView;
 @property(nonatomic, strong) NSWindow* configurationSheet;
 @property(nonatomic, strong) NSPopUpButton* colorModePopup;
 @property(nonatomic, strong) NSPopUpButton* motionModePopup;
@@ -156,17 +221,10 @@ void SaveConfig(const HeartConfig& config) {
         _engine = std::make_unique<HeartAMariEngine>();
         _engine->set_config(LoadConfig());
 
-        NSOpenGLPixelFormatAttribute attributes[] = {
-            NSOpenGLPFAAccelerated,
-            NSOpenGLPFADoubleBuffer,
-            NSOpenGLPFAColorSize, 24,
-            NSOpenGLPFADepthSize, 16,
-            0,
-        };
-        NSOpenGLPixelFormat* pixelFormat = [[NSOpenGLPixelFormat alloc] initWithAttributes:attributes];
-        _glView = [[HeartAMariOpenGLView alloc] initWithFrame:self.bounds pixelFormat:pixelFormat];
+        _glView = [[HeartAMariCanvasView alloc] initWithFrame:self.bounds];
         _glView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
         _glView.engine = _engine.get();
+        _engine->resize(static_cast<int>(self.bounds.size.width), static_cast<int>(self.bounds.size.height));
         [self addSubview:_glView];
         _lastFrameTime = std::chrono::steady_clock::now();
     }
